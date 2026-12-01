@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>n log n sorts visualizer</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:20px;background:#f6f7f9;color:#222}
+.wrap{max-width:1040px;margin:auto}
+h1{font-size:20px;margin:0 0 12px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid #dde;border-radius:8px;padding:12px;min-width:0}
+#left{flex:1 1 460px;min-width:0}
+#side{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:12px}
+button{font:inherit;padding:5px 11px;border:1px solid #99a;border-radius:6px;background:#fff;cursor:pointer}
+button:hover{background:#eef}
+button.on{background:#2b5fd9;color:#fff;border-color:#2b5fd9}
+.ctl{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.sep{width:1px;height:22px;background:#ccd}
+input[type=number]{font:inherit;padding:5px 8px;border:1px solid #99a;border-radius:6px;width:56px}
+#msg{min-height:44px;font-size:15px;padding:8px;background:#fffbe6;border:1px solid #ecd;border-radius:6px}
+.lbl{font-size:12px;color:#667;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+pre{margin:0;font-size:12.5px;line-height:1.5;overflow:auto;max-width:100%}
+pre span.ln{display:block;padding:0 6px;border-left:3px solid transparent;min-height:1.5em;white-space:pre}
+pre span.hl{background:#fff3b0;border-left-color:#e0a800}
+.stats{display:flex;gap:24px;font-size:15px}
+.stats b{font-size:22px;display:block}
+table{border-collapse:collapse;font-size:13px;width:100%}
+td,th{border:1px solid #dde;padding:4px 8px;text-align:center}
+th{background:#f0f2f8}
+tr.me td{background:#fff8d6;font-weight:600}
+.legend{font-size:12px;color:#556;margin-top:6px;line-height:1.9}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin:0 3px 0 10px;border:1px solid #556}
+.num{font-size:15px;font-weight:700;text-anchor:middle}
+.idx{font-size:11px;fill:#778;text-anchor:middle}
+.ptr{font-size:13px;font-weight:700;text-anchor:middle}
+.cap{font-size:12px;fill:#667}
+</style></head><body><div class="wrap">
+<h1>n log n sorts visualizer</h1>
+<div class="ctl">
+ <button id="bMerge" class="on">Merge</button><button id="bQuick">Quick</button><button id="bHeap">Heap</button>
+ <span class="sep"></span>
+ <button id="bBack">&larr; Back</button><button id="bNext">Next &rarr;</button>
+ <button id="bPlay">Play</button><button id="bReset">Reset</button>
+ <span id="count" style="color:#667"></span>
+</div>
+<div class="card" style="margin-bottom:12px">
+ <div class="lbl">Input array</div>
+ <div class="ctl" style="margin-bottom:0">
+  Size <input type="number" id="nIn" min="3" max="12" value="6">
+  <span class="sep"></span>
+  <button data-p="example">Example [5 2 4 6 1 3]</button><button data-p="random">Random</button><button data-p="sorted">Already sorted</button>
+  <button data-p="reversed">Reversed</button><button data-p="nearly">Nearly sorted</button><button data-p="dups">Many duplicates</button>
+ </div>
+</div>
+<div class="row">
+ <div id="left" class="card">
+  <svg id="svg" viewBox="0 0 600 440" width="100%"></svg>
+  <div class="legend" id="legend"></div>
+ </div>
+ <div id="side">
+  <div id="msg"></div>
+  <div class="card"><div class="stats"><div><span class="lbl">Comparisons</span><b id="sCmp">0</b></div><div><span class="lbl" id="mvLbl">Swaps</span><b id="sMv">0</b></div></div></div>
+  <div class="card"><pre id="code"></pre></div>
+  <div class="card"><div class="lbl">Totals for this array (full run)</div><table id="tbl"></table></div>
+ </div>
+</div></div>
+<p style="margin:24px 0 0;text-align:center;color:#5b6170;font-size:13px">© 2026 Joseph Su. All rights reserved. For enrolled students only.</p>
+<script>
+// CORE-START
+const CODE={
+merge:[["sort","void mergeSort(int[] a, int lo, int hi) {"],["split","    if (hi - lo < 2) return;  int mid = (lo + hi) / 2;"],["","    mergeSort(a, lo, mid);  mergeSort(a, mid, hi);"],["merge","    merge(a, lo, mid, hi);"],["","}"],["copy","tmp = copy of a[lo..hi);  i = lo; j = mid; k = lo;"],["cmp","while (i < mid && j < hi) {  takeLeft = tmp[i] <= tmp[j];"],["write","    a[k++] = takeLeft ? tmp[i++] : tmp[j++];"],["","}"],["left","while (i < mid) a[k++] = tmp[i++];"],["right","while (j < hi)  a[k++] = tmp[j++];"]],
+quick:[["sort","void quickSort(int[] a, int lo, int hi) {"],["","    if (lo >= hi) return;"],["part","    int p = partition(a, lo, hi);"],["","    quickSort(a, lo, p - 1);  quickSort(a, p + 1, hi);"],["","}"],["pivot","int pivot = a[hi];  int i = lo;"],["","for (int j = lo; j < hi; j++) {"],["cmp","    if (a[j] < pivot) {"],["swap","        swap(a, i, j);  i++;"],["","    }"],["","}"],["place","swap(a, i, hi);  return i;"]],
+heap:[["build","for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, i, n);"],["extract","for (int end = n - 1; end > 0; end--) {"],["swap","    swap(a, 0, end);"],["sift2","    siftDown(a, 0, end);"],["","}"],["sift","void siftDown(int[] a, int i, int size) {"],["","    while (true) {  l = 2*i + 1;  r = 2*i + 2;  largest = i;"],["cmp","        if (l < size && a[l] > a[largest]) largest = l;"],["cmp","        if (r < size && a[r] > a[largest]) largest = r;"],["","        if (largest == i) return;"],["swap2","        swap(a, i, largest);  i = largest;"],["","    }"]]
+};
+function gen(alg,arr0){
+ const a=[...arr0],n=a.length,steps=[],log=[];
+ let cmp=0,mov=0;const done=new Set();
+ const snap=(msg,line,o)=>steps.push(Object.assign({msg,line,arr:[...a],cmp,mov,cm:[],sw:[],done:[...done]},o||{}));
+ const swp=(i,j)=>{if(i===j)return false;const t=a[i];a[i]=a[j];a[j]=t;mov++;log.push(`SWAP ${i} ${j}`);return true};
+ if(alg==="merge"){
+  snap(`Start. Merge sort splits the array in halves, sorts each half, then merges the two sorted halves.`,"sort",{});
+  const merge=(lo,mid,hi,depth)=>{
+   log.push(`MERGE ${lo} ${mid} ${hi}`);
+   const tmp=a.slice(lo,hi);let i=lo,j=mid,k=lo;
+   snap(`Merge the sorted halves [${lo}..${mid-1}] and [${mid}..${hi-1}]. Copy them to a temp array, then write back in order.`,"copy",{lo,hi,mid,tmp:[...tmp],ti:i,tj:j,k,depth});
+   while(i<mid&&j<hi){
+    cmp++;log.push(`CMP ${i} ${j}`);
+    const L=tmp[i-lo]<=tmp[j-lo];
+    snap(`Compare the fronts: ${tmp[i-lo]} (left) and ${tmp[j-lo]} (right). ${L?"Left is smaller or equal, take it":"Right is smaller, take it"}.`,"cmp",{lo,hi,mid,tmp:[...tmp],ti:i,tj:j,k,depth,pair:[i,j]});
+    const v=L?tmp[i-lo]:tmp[j-lo];if(L)i++;else j++;
+    a[k]=v;mov++;log.push(`WRITE ${k} ${v}`);k++;
+    snap(`Write ${v} to index ${k-1}.`,"write",{lo,hi,mid,tmp:[...tmp],ti:i,tj:j,k,depth,sw:[k-1]});
+   }
+   while(i<mid){const v=tmp[i-lo];i++;a[k]=v;mov++;log.push(`WRITE ${k} ${v}`);k++;snap(`Right half is empty. Copy the rest of the left half: write ${v} to index ${k-1}.`,"left",{lo,hi,mid,tmp:[...tmp],ti:i,tj:j,k,depth,sw:[k-1]})}
+   while(j<hi){const v=tmp[j-lo];j++;a[k]=v;mov++;log.push(`WRITE ${k} ${v}`);k++;snap(`Left half is empty. Copy the rest of the right half: write ${v} to index ${k-1}.`,"right",{lo,hi,mid,tmp:[...tmp],ti:i,tj:j,k,depth,sw:[k-1]})}
+   snap(`Merged [${lo}..${hi-1}]: ${a.slice(lo,hi).join(" ")}.`,"merge",{lo,hi,mid,depth,k});
+  };
+  const sort=(lo,hi,depth)=>{
+   if(hi-lo<2)return;
+   const mid=(lo+hi)>>1;log.push(`SPLIT ${lo} ${mid} ${hi}`);
+   snap(`Split [${lo}..${hi-1}] into [${lo}..${mid-1}] and [${mid}..${hi-1}]. (recursion depth ${depth})`,"split",{lo,hi,mid,depth});
+   sort(lo,mid,depth+1);sort(mid,hi,depth+1);merge(lo,mid,hi,depth);
+  };
+  sort(0,n,0);
+  for(let k=0;k<n;k++)done.add(k);
+ }else if(alg==="quick"){
+  snap(`Start. Quicksort picks a pivot, moves smaller values left of it and larger right, then sorts both sides.`,"sort",{});
+  const qs=(lo,hi)=>{
+   if(lo>hi)return;
+   if(lo===hi){done.add(lo);snap(`Range [${lo}..${lo}] has one value (${a[lo]}). It is in its final place.`,"sort",{lo,hi,piv:lo});return}
+   log.push(`PART ${lo} ${hi}`);
+   const pivot=a[hi];let i=lo;
+   snap(`Partition [${lo}..${hi}]. Pivot is the last value, ${pivot}. i marks where the next smaller value goes.`,"pivot",{lo,hi,piv:hi,pi:i});
+   for(let j=lo;j<hi;j++){
+    cmp++;log.push(`CMP ${j} ${hi}`);
+    const lt=a[j]<pivot;
+    snap(`Compare a[${j}]=${a[j]} with pivot ${pivot}: ${lt?"smaller, move it to the left side":"not smaller, leave it"}.`,"cmp",{lo,hi,piv:hi,pi:i,pj:j,cm:[j]});
+    if(lt){const moved=swp(i,j);i++;if(moved)snap(`Swapped a[${i-1}] and a[${j}]. i moves to ${i}.`,"swap",{lo,hi,piv:hi,pi:i,pj:j,sw:[i-1,j]})}
+   }
+   const moved=swp(i,hi);log.push(`PLACE ${i}`);done.add(i);
+   snap(moved?`Swap the pivot ${pivot} into index ${i}. It is now in its final place.`:`The pivot ${pivot} is already at index ${i}. It is in its final place.`,"place",{lo,hi,piv:i,sw:moved?[i,hi]:[]});
+   qs(lo,i-1);qs(i+1,hi);
+  };
+  qs(0,n-1);
+ }else{
+  snap(`Start. Heap sort first turns the array into a max-heap (every parent is at least as big as its children), then repeatedly moves the root to the end.`,"build",{size:n});
+  const sift=(i,size)=>{
+   log.push(`SIFT ${i} ${size}`);
+   snap(`Sift down index ${i} (value ${a[i]}) inside the heap of size ${size}.`,"sift",{size,cm:[i]});
+   while(true){
+    const l=2*i+1,r=2*i+2;let largest=i;
+    if(l<size){cmp++;log.push(`CMP ${l} ${largest}`);const g=a[l]>a[largest];snap(`Compare child a[${l}]=${a[l]} with a[${largest}]=${a[largest]}: ${g?"child is bigger":"parent is at least as big"}.`,"cmp",{size,cm:[l,largest]});if(g)largest=l}
+    if(r<size){cmp++;log.push(`CMP ${r} ${largest}`);const g=a[r]>a[largest];snap(`Compare child a[${r}]=${a[r]} with a[${largest}]=${a[largest]}: ${g?"child is bigger":"parent is at least as big"}.`,"cmp",{size,cm:[r,largest]});if(g)largest=r}
+    if(largest===i){snap(`Index ${i} is at least as big as its children. Sift done.`,"sift",{size,cm:[i]});return}
+    swp(i,largest);snap(`Swap a[${i}] and a[${largest}]. Continue from index ${largest}.`,"swap2",{size,sw:[i,largest]});i=largest;
+   }
+  };
+  for(let i=(n>>1)-1;i>=0;i--)sift(i,n);
+  log.push("BUILT");
+  snap(`The array is now a max-heap. The biggest value, ${a[0]}, is at the root (index 0).`,"build",{size:n});
+  for(let end=n-1;end>0;end--){
+   swp(0,end);done.add(end);
+   snap(`Swap the root with the last heap element: ${a[end]} goes to index ${end}, its final place. The heap shrinks to size ${end}.`,"swap",{size:end,sw:[0,end]});
+   sift(0,end);
+  }
+  done.add(0);
+ }
+ log.push(`DONE [${a.join(", ")}] cmp=${cmp} moves=${mov}`);
+ snap(`Sorted. ${cmp} comparisons, ${mov} ${alg==="merge"?"writes":"swaps"}.`,"",{done:Array.from({length:n},(_,k)=>k),size:alg==="heap"?0:undefined});
+ return {steps,log,cmp,mov};
+}
+// CORE-END
+
+let ARR=[],mode="merge",i=0,timer=null,RUN={},PAT="example";
+const $=id=>document.getElementById(id);
+const svg=$("svg");
+function rnd(n){return Math.floor(Math.random()*n)}
+function makeArray(p,n){
+ if(p==="example")return [5,2,4,6,1,3];
+ const vals=new Set();while(vals.size<n)vals.add(5+rnd(95));
+ let a=[...vals];
+ if(p==="random")return a;
+ a.sort((x,y)=>x-y);
+ if(p==="sorted")return a;
+ if(p==="reversed")return a.reverse();
+ if(p==="nearly"){for(let k=0;k<Math.max(1,Math.floor(n/5));k++){const j=rnd(n-1);[a[j],a[j+1]]=[a[j+1],a[j]]}return a}
+ if(p==="dups")return Array.from({length:n},()=>[10,20,30][rnd(3)]);
+ return a;
+}
+function load(p,n){
+ PAT=p;ARR=makeArray(p,n);
+ $("nIn").value=ARR.length;
+ RUN={merge:gen("merge",ARR),quick:gen("quick",ARR),heap:gen("heap",ARR)};
+ stop();i=0;render();
+}
+function render(){
+ const R=RUN[mode],S=R.steps[i],n=ARR.length,mx=Math.max(...ARR);
+ const W=600,bw=W/n,pad=Math.min(10,bw*.15),base=190,maxH=130;
+ svg.setAttribute("viewBox",`0 0 600 ${mode==="quick"?250:440}`);
+ const inRange=k=>mode==="merge"?(S.lo!==undefined&&k>=S.lo&&k<S.hi):mode==="quick"?(S.lo!==undefined&&k>=S.lo&&k<=S.hi):true;
+ let h="";
+ if(mode==="merge"&&S.lo!==undefined)h+=`<rect x="${S.lo*bw+1}" y="22" width="${(S.hi-S.lo)*bw-2}" height="${base-22+28}" fill="#f1f5ff" stroke="#8aa4e8" stroke-dasharray="6 4" rx="6"/>`;
+ for(let k=0;k<n;k++){
+  const v=S.arr[k],bh=Math.max(14,(v/mx)*maxH),x=k*bw+pad/2,w=bw-pad;
+  let c="#cfe0ff",op=1;
+  if(S.done.includes(k))c="#8fd19e";
+  if(mode==="merge"&&S.lo!==undefined){if(k<S.lo||k>=S.hi)op=.45;else if(S.k!==undefined&&k<S.k&&S.tmp)c="#c8e6c9"}
+  if(mode==="quick"){if(S.lo!==undefined&&!inRange(k)&&!S.done.includes(k))op=.4;if(S.piv===k)c="#b388ff"}
+  if(mode==="heap"&&S.size!==undefined&&k>=S.size&&!S.done.includes(k))op=.5;
+  if(S.cm.includes(k))c="#ffd75e";
+  if(S.sw.includes(k))c="#ff8a80";
+  h+=`<g opacity="${op}"><rect x="${x}" y="${base-bh}" width="${w}" height="${bh}" fill="${c}" stroke="#556" stroke-width="1.5" rx="3"/><text class="num" x="${x+w/2}" y="${base-bh-6}">${v}</text></g>`;
+  h+=`<text class="idx" x="${x+w/2}" y="${base+16}">${k}</text>`;
+ }
+ if(mode==="quick"&&S.pi!==undefined){
+  const mk=(idx,t,col)=>`<text class="ptr" x="${idx*bw+bw/2}" y="${base+38}" fill="${col}">\u25B2</text><text class="ptr" x="${idx*bw+bw/2}" y="${base+53}" fill="${col}">${t}</text>`;
+  if(S.pi===S.pj)h+=mk(S.pi,"i, j","#14307a");else{h+=mk(S.pi,"i","#2a8a2a");if(S.pj!==undefined)h+=mk(S.pj,"j","#d33")}
+ }
+ if(mode==="merge"){
+  if(S.tmp){
+   const b2=370,mh=90;
+   h+=`<text class="cap" x="6" y="228">temp copy of the two halves</text>`;
+   for(let x=S.lo;x<S.hi;x++){
+    const t=x-S.lo,v=S.tmp[t],bh=Math.max(12,(v/mx)*mh),bx=x*bw+pad/2,w=bw-pad;
+    const left=x<S.mid,used=left?x<S.ti:x<S.tj;
+    let c=left?"#cfe0ff":"#ffe0b2";
+    if(S.pair&&(x===S.pair[0]||x===S.pair[1]))c="#ffd75e";
+    h+=`<g opacity="${used?.22:1}"><rect x="${bx}" y="${b2-bh}" width="${w}" height="${bh}" fill="${c}" stroke="#556" stroke-width="1.5" rx="3"/><text class="num" x="${bx+w/2}" y="${b2-bh-5}">${v}</text></g>`;
+   }
+   if(S.ti<S.mid)h+=`<text class="ptr" x="${S.ti*bw+bw/2}" y="${b2+22}" fill="#14307a">\u25B2 i</text>`;
+   if(S.tj<S.hi)h+=`<text class="ptr" x="${S.tj*bw+bw/2}" y="${b2+38}" fill="#b36200">\u25B2 j</text>`;
+   h+=`<text class="cap" x="6" y="${b2+62}">blue = left half, orange = right half, faded = already written back</text>`;
+  }else if(S.depth!==undefined){
+   h+=`<text class="cap" x="6" y="240">recursion depth ${S.depth}</text>`;
+  }
+ }
+ if(mode==="heap"){
+  const size=S.size===undefined?n:S.size;
+  const pos=idx=>{const L=Math.floor(Math.log2(idx+1)),first=(1<<L)-1,cnt=1<<L;return [(idx-first+.5)*W/cnt,262+L*52]};
+  h+=`<text class="cap" x="6" y="232">heap (tree view of the array above; faded = already sorted)</text>`;
+  for(let k=1;k<n;k++){const [x1,y1]=pos(k),[x2,y2]=pos((k-1)>>1);h+=`<line x1="${x2}" y1="${y2}" x2="${x1}" y2="${y1}" stroke="${k<size?"#99a":"#ddd"}" stroke-width="2"/>`}
+  for(let k=0;k<n;k++){
+   const [x,y]=pos(k),inH=k<size;
+   let c=inH?"#cfe0ff":"#8fd19e";
+   if(S.cm.includes(k))c="#ffd75e";
+   if(S.sw.includes(k))c="#ff8a80";
+   h+=`<g opacity="${inH?1:.5}"><circle cx="${x}" cy="${y}" r="19" fill="${c}" stroke="#556" stroke-width="2"/><text class="num" x="${x}" y="${y+5}">${S.arr[k]}</text></g><text class="idx" x="${x+22}" y="${y-14}">${k}</text>`;
+  }
+ }
+ svg.innerHTML=h;
+ $("msg").textContent=S.msg;
+ $("sCmp").textContent=S.cmp;$("sMv").textContent=S.mov;
+ $("mvLbl").textContent=mode==="merge"?"Writes":"Swaps";
+ $("code").innerHTML=CODE[mode].map(([id,t])=>`<span class="ln ${id&&id===S.line?"hl":""}">${t.replace(/</g,"&lt;")||" "}</span>`).join("");
+ $("count").textContent=`step ${i+1} / ${R.steps.length}`;
+ const nm={merge:"Merge",quick:"Quick",heap:"Heap"};
+ $("tbl").innerHTML="<tr><th>Algorithm</th><th>Comparisons</th><th>Writes / swaps</th></tr>"+Object.keys(nm).map(a=>`<tr class="${a===mode?"me":""}"><td>${nm[a]}</td><td>${RUN[a].cmp}</td><td>${RUN[a].mov}${a==="merge"?" (writes)":""}</td></tr>`).join("")+`<tr><td colspan="3" style="color:#667">n = ${n}: n log\u2082 n \u2248 ${(n*Math.log2(n)).toFixed(1)}, n(n\u22121)/2 = ${n*(n-1)/2}</td></tr>`;
+ const sq=(c,t)=>`<b style="background:${c}"></b>${t}`;
+ let lg=sq("#cfe0ff","not yet final")+sq("#ffd75e","being compared")+sq("#ff8a80","just swapped / written")+sq("#8fd19e","in final place");
+ if(mode==="quick")lg+=sq("#b388ff","pivot")+" &nbsp; faded = outside the current range";
+ if(mode==="merge")lg+=sq("#c8e6c9","merged so far")+" &nbsp; dashed box = the range being merged";
+ $("legend").innerHTML=lg;
+}
+function go(d){i=Math.max(0,Math.min(RUN[mode].steps.length-1,i+d));render()}
+function stop(){clearInterval(timer);timer=null;$("bPlay").textContent="Play"}
+function setMode(m){stop();mode=m;i=0;$("bMerge").className=m==="merge"?"on":"";$("bQuick").className=m==="quick"?"on":"";$("bHeap").className=m==="heap"?"on":"";render()}
+$("bMerge").onclick=()=>setMode("merge");$("bQuick").onclick=()=>setMode("quick");$("bHeap").onclick=()=>setMode("heap");
+$("bNext").onclick=()=>{stop();go(1)};$("bBack").onclick=()=>{stop();go(-1)};
+$("bReset").onclick=()=>{stop();i=0;render()};
+$("bPlay").onclick=()=>{if(timer)return stop();$("bPlay").textContent="Pause";if(i>=RUN[mode].steps.length-1)i=0;timer=setInterval(()=>{if(i>=RUN[mode].steps.length-1)return stop();go(1)},700)};
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="ArrowRight"){stop();go(1)}if(e.key==="ArrowLeft"){stop();go(-1)}});
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>load(b.dataset.p,Math.max(3,Math.min(12,Math.round(+$("nIn").value)||6))));
+$("nIn").onchange=()=>{const n=Math.round(+$("nIn").value);if(!(n>=3&&n<=12)){$("nIn").value=ARR.length;return}load(PAT==="example"?"random":PAT,n)};
+load("example",6);
+</script></body></html>
