@@ -17,6 +17,6 @@ Interactive teaching tools for *Essential Data Structures and Algorithms in Java
 | Traversal.java (DFS and BFS in Java) | https://github.com/jsu800/DSA_Data/blob/main/Traversal.java |
 | QuadraticSorts.java (bubble, selection, insertion in Java) | https://github.com/jsu800/DSA_Data/blob/main/QuadraticSorts.java |
 | NLogNSorts.java (merge, quick, heap sort in Java) | https://github.com/jsu800/DSA_Data/blob/main/NLogNSorts.java |
-| DSA final exam study guide (Chapters 1–7, 9, 10) | https://jsu800.github.io/DSA_Data/dsa-final-exam-study-guide.html |
+| DSA final exam review: study notes, demos and quizzes (Chapters 1–7, 9, 10) | https://jsu800.github.io/DSA_Data/dsa-final-exam-review.html |
 
 © 2026 Joseph Su. All rights reserved. For enrolled students only.
