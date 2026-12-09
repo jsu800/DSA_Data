@@ -156,7 +156,7 @@ demo(h){
 quiz:[
 {q:'How many times does count++ run for n = 32?',code:'for (int i = 1; i <= n; i *= 2)\n    for (int j = 0; j < i; j++)\n        count++;',o:['31','63','64','160'],a:[1],w:'i takes 1, 2, 4, 8, 16, 32, so the total is 1+2+4+8+16+32 = 63. A doubling sum is about 2n, so the growth is O(n), not O(n log n).'},
 {q:'Which statements are true?',o:['3n² + 5n is Θ(n²)','"f is O(n)" means f grows exactly linearly','If f is Θ(n), then f is also O(n²)','n log n grows slower than n','2ⁿ is O(n³)'],a:[0,2],w:'O is only an upper bound, so a Θ(n) function is also O(n²) (true but loose). n log n grows faster than n. 2ⁿ outgrows every polynomial.'},
-{q:'Which list is ordered slowest-growing to fastest-growing?',o:['n, log n, n², 2ⁿ','log n, n log n, n, n²','log n, n, n log n, n², 2ⁿ','1, n, log n, n²'],a:[2],w:'The standard order is 1, log n, √n, n, n log n, n², n³, 2ⁿ. Option 1 puts n before log n, option 2 puts n log n before n, option 4 puts n before log n.'},
+{q:'Which list is ordered slowest-growing to fastest-growing?',o:['n, log n, n², 2ⁿ','log n, n log n, n, n²','log n, n, n log n, n², 2ⁿ','1, n, log n, n²'],a:[2],w:'The standard order is 1, log n, √n, n, n log n, n², n³, 2ⁿ. The wrong lists each swap a pair: two put n before log n, and one puts n log n before n.'},
 {q:'f(n) calls f(n - 1) until n is 0 and allocates no arrays. What is its extra space?',o:['O(1)','O(log n)','O(n)','O(n²)'],a:[2],w:'The call stack holds n frames at the deepest point, so the space is O(n) even with no arrays.'}]});
 /* 2 Amortized */
 T.push({name:'Amortized analysis and dynamic arrays',tag:'Why append is O(1) on average even though one append can cost O(n).',
@@ -239,7 +239,7 @@ demo(h){
   stepper(host,fr,(f,v)=>{v.innerHTML=treeSVG(root,n=>{const k=ord.indexOf(n);return k==f.i?'#ffe08a':k<f.i?'#cdeed7':'#fff'},n=>{const k=ord.indexOf(n);return k<=f.i?'#'+(k+1):''})+`<div class="mono">Output so far: ${ord.slice(0,f.i+1).map(n=>n.v).join(' ')}</div>`})};
  sel.onchange=go;w.querySelector('button').onclick=()=>{mk();go()};go();h.append(w)},
 quiz:[
-{q:'A tree is built by inserting 8, 3, 10, 1, 6, 14, 4 into a BST. What is its postorder?',o:['1 4 6 3 14 10 8','8 3 1 6 4 10 14','1 3 4 6 8 10 14','8 3 10 1 6 14 4'],a:[0],w:'Postorder is left, right, node, so the root 8 is last. Option 2 is preorder, 3 is inorder, 4 is level order.'},
+{q:'A tree is built by inserting 8, 3, 10, 1, 6, 14, 4 into a BST. What is its postorder?',o:['1 4 6 3 14 10 8','8 3 1 6 4 10 14','1 3 4 6 8 10 14','8 3 10 1 6 14 4'],a:[0],w:'Postorder is left, right, node, so the root 8 is last. The other choices are the preorder (8 3 1 6 4 10 14), inorder (1 3 4 6 8 10 14) and level order (8 3 10 1 6 14 4).'},
 {q:'For that same tree, which statements are true?',o:['Its height is 3 (edges)','It has 3 leaves (1, 4, 14)','Level order uses a queue','Preorder is 8 3 1 4 6 10 14'],a:[0,1,2],w:'Longest path 8-3-6-4 has 3 edges. Preorder is 8 3 1 6 4 10 14, since 6 comes before its child 4.'},
 {q:'The values of a binary search tree are printed in increasing order by which traversal?',o:['Preorder','Inorder','Postorder','Level order'],a:[1],w:'Inorder visits the left subtree (smaller), the node, then the right subtree (larger).'},
 {q:'A recursive traversal is called on a degenerate (list-like) tree of n nodes. How deep does the call stack get?',o:['O(1)','O(log n)','O(n)','O(n²)'],a:[2],w:'The depth equals the tree height, which is n - 1 for a chain.'}]});
@@ -313,7 +313,7 @@ demo(h){
   stepper(host,F,(f,v)=>{v.innerHTML=graphSVG(topo?DN:GN,topo?DP:GP,topo?DE:GE,topo,n=>n==f.cur?'#ffe08a':f.seen.has(n)?'#cdeed7':'#fff',n=>f.d&&f.d[n]!==undefined?'dist '+f.d[n]:'')+`<div class="mono">${f.ds}</div><div class="mono">Order so far: ${f.ord.join(' ')}</div>`})}
  sel.onchange=st.onchange=go;go();h.append(w)},
 quiz:[
-{q:'Undirected graph edges: A-B, A-C, B-D, C-D, D-E, C-F, F-G. BFS from A takes neighbours alphabetically. What is the visit order?',o:['A B C D F E G','A B D C F G E','A B C D E F G','A C B F D G E'],a:[0],w:'Queue: A; then B, C; B adds D; C adds F; D adds E; F adds G. Option 2 is the DFS order.'},
+{q:'Undirected graph edges: A-B, A-C, B-D, C-D, D-E, C-F, F-G. BFS from A takes neighbours alphabetically. What is the visit order?',o:['A B C D F E G','A B D C F G E','A B C D E F G','A C B F D G E'],a:[0],w:'Queue: A; then B, C; B adds D; C adds F; D adds E; F adds G. A B D C F G E is the DFS order.'},
 {q:'In that graph, what is the fewest number of edges on a path from A to G?',o:['2','3','4','5'],a:[1],w:'A-C-F-G has 3 edges. BFS levels: A=0, B and C=1, D and F=2, E and G=3.'},
 {q:'DAG edges: A→B, A→C, B→D, C→D. Which are valid topological orders?',o:['A B C D','A C B D','B A C D','A B D C'],a:[0,1],w:'A must come first and D last. B and C may swap. B A C D breaks A→B; A B D C breaks C→D.'},
 {q:'For an undirected graph with V vertices and E edges, which statements are true?',o:['An adjacency matrix uses O(V²) space','An adjacency list uses O(V + E) space','Checking whether edge (u, v) exists in a matrix is O(1)','The matrix of an undirected graph is symmetric','BFS uses a stack'],a:[0,1,2,3],w:'BFS uses a queue; DFS uses a stack or recursion.'}]});
@@ -336,7 +336,7 @@ notes:`<ul><li><b>Bubble:</b> swap adjacent out-of-order pairs; after pass k the
 <li><b>Merge:</b> split, sort halves, merge. O(n log n) always; needs O(n) extra space; stable.</li>
 <li><b>Quick:</b> partition around a pivot. O(n log n) typical, <b>O(n²) worst</b> (e.g. sorted input with the last element as pivot). In place, not stable.</li>
 <li><b>Heap sort:</b> O(n log n) always, in place, not stable.</li>
-<li>Reading a snapshot: a growing sorted <i>tail</i> of largest values means bubble; a sorted <i>prefix</i> of the global smallest values means selection; a sorted prefix of the first few elements in original relative order means insertion.</li></ul>`,
+<li>Reading a snapshot: a growing sorted <i>tail</i> of largest values means bubble; a sorted <i>prefix</i> of the global smallest values means selection; the first k elements sorted among themselves, with everything after them untouched in original order, means insertion.</li></ul>`,
 demo(h){
  const w=$(`<div class="demo"><div class="row"><select><option value="bubble">Bubble</option><option value="selection">Selection</option><option value="insertion">Insertion</option><option value="merge">Merge</option><option value="quick">Quick (last element pivot)</option></select><label>Array: <input type="text" style="width:220px" value="13 20 19 9 17 35 34"></label><button class="b">Random</button><button class="b">Already sorted</button></div><div class="host"></div></div>`);
  const sel=w.querySelector('select'),inp=w.querySelector('input'),host=w.querySelector('.host'),[rb,sb]=w.querySelectorAll('button.b');
